@@ -1,0 +1,1337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ScaleKit — COD Profit & Scale Analyzer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #0f172a;
+    --surface:  #1e293b;
+    --surface2: #273548;
+    --border:   #334155;
+    --emerald:  #10b981;
+    --emerald-d:#059669;
+    --emerald-l:#34d399;
+    --indigo:   #2563eb;
+    --indigo-l: #3b82f6;
+    --red:      #ef4444;
+    --red-l:    #fca5a5;
+    --yellow:   #f59e0b;
+    --text:     #f1f5f9;
+    --muted:    #94a3b8;
+    --faint:    #475569;
+    --radius:   14px;
+    --radius-sm:8px;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: linear-gradient(135deg, #0f172a 0%, #1a2744 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 18px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(12px);
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 800;
+    font-size: 1.25rem;
+    letter-spacing: -0.02em;
+  }
+  .logo-icon {
+    width: 34px; height: 34px;
+    background: linear-gradient(135deg, var(--emerald), var(--indigo));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem;
+  }
+  .logo span { color: var(--emerald); }
+  .badge {
+    font-size: 0.65rem;
+    font-weight: 700;
+    background: linear-gradient(90deg, var(--emerald), var(--indigo-l));
+    color: #fff;
+    padding: 3px 10px;
+    border-radius: 20px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  /* ── LAYOUT ── */
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 32px 20px 80px;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    text-align: center;
+    padding: 48px 20px 40px;
+    max-width: 680px;
+    margin: 0 auto;
+  }
+  .hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--emerald);
+    background: rgba(16,185,129,.12);
+    border: 1px solid rgba(16,185,129,.25);
+    padding: 5px 14px;
+    border-radius: 20px;
+    margin-bottom: 20px;
+  }
+  .hero h1 {
+    font-size: clamp(1.8rem, 4vw, 2.8rem);
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    margin-bottom: 16px;
+  }
+  .hero h1 span {
+    background: linear-gradient(90deg, var(--emerald-l), var(--indigo-l));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero p {
+    color: var(--muted);
+    font-size: 1rem;
+    max-width: 500px;
+    margin: 0 auto;
+  }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+  }
+  .card-title {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title::before {
+    content: '';
+    display: block;
+    width: 3px;
+    height: 14px;
+    background: linear-gradient(var(--emerald), var(--indigo-l));
+    border-radius: 2px;
+  }
+
+  /* ── INPUT GRID ── */
+  .input-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 18px;
+    margin-bottom: 28px;
+  }
+  .field label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 8px;
+    letter-spacing: 0.01em;
+  }
+  .field label span { color: var(--faint); font-weight: 400; }
+  .input-wrap {
+    position: relative;
+  }
+  .input-prefix {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--faint);
+    pointer-events: none;
+  }
+  .field input {
+    width: 100%;
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px 12px 34px;
+    color: var(--text);
+    font-size: 0.95rem;
+    font-family: inherit;
+    font-weight: 500;
+    transition: border-color .2s, box-shadow .2s;
+    outline: none;
+  }
+  .field input.no-prefix { padding-left: 14px; }
+  .field input:focus {
+    border-color: var(--emerald);
+    box-shadow: 0 0 0 3px rgba(16,185,129,.15);
+  }
+  .field input::placeholder { color: var(--faint); font-weight: 400; }
+
+  /* range slider */
+  .range-wrap { position: relative; }
+  .range-val {
+    position: absolute;
+    right: 0;
+    top: -24px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--emerald);
+  }
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 6px;
+    background: var(--border);
+    border-radius: 4px;
+    outline: none;
+    margin-top: 10px;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--emerald), var(--indigo-l));
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,.4);
+  }
+
+  /* ── BUTTON ── */
+  .btn-calc {
+    width: 100%;
+    padding: 16px;
+    background: linear-gradient(135deg, var(--emerald), #0ea875);
+    color: #fff;
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    border: none;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: transform .15s, box-shadow .15s, filter .15s;
+    box-shadow: 0 4px 20px rgba(16,185,129,.35);
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-calc::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,.08), transparent);
+  }
+  .btn-calc:hover { filter: brightness(1.08); box-shadow: 0 6px 28px rgba(16,185,129,.5); }
+  .btn-calc:active { transform: scale(.98); }
+
+  /* ── RESULTS ── */
+  #results { display: none; margin-top: 32px; }
+
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 16px;
+    position: relative;
+    overflow: hidden;
+    transition: transform .2s, box-shadow .2s;
+  }
+  .stat-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,.3); }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+  .stat-card.green::before  { background: linear-gradient(90deg,var(--emerald),var(--emerald-l)); }
+  .stat-card.blue::before   { background: linear-gradient(90deg,var(--indigo),var(--indigo-l)); }
+  .stat-card.red::before    { background: linear-gradient(90deg,var(--red),#f87171); }
+  .stat-card.yellow::before { background: linear-gradient(90deg,var(--yellow),#fcd34d); }
+  .stat-card.purple::before { background: linear-gradient(90deg,#8b5cf6,#a78bfa); }
+  .stat-card.muted::before  { background: linear-gradient(90deg,var(--faint),var(--muted)); }
+
+  .stat-label {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .stat-val {
+    font-size: 1.45rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+  .stat-card.green .stat-val  { color: var(--emerald-l); }
+  .stat-card.blue .stat-val   { color: var(--indigo-l); }
+  .stat-card.red .stat-val    { color: #f87171; }
+  .stat-card.yellow .stat-val { color: #fcd34d; }
+  .stat-card.purple .stat-val { color: #a78bfa; }
+  .stat-card.muted .stat-val  { color: var(--text); }
+
+  /* net profit hero card */
+  .profit-hero {
+    background: linear-gradient(135deg, #0d2e22 0%, #0f1e35 100%);
+    border: 1.5px solid rgba(16,185,129,.35);
+    border-radius: var(--radius);
+    padding: 28px 24px;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .profit-hero::before {
+    content: '';
+    position: absolute;
+    right: -60px; top: -60px;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(16,185,129,.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .profit-hero-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--emerald);
+    margin-bottom: 6px;
+  }
+  .profit-hero-val {
+    font-size: clamp(2.2rem, 5vw, 3.2rem);
+    font-weight: 900;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+  .profit-hero-val.positive { color: var(--emerald-l); }
+  .profit-hero-val.negative { color: #f87171; }
+  .profit-hero-sub {
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+  .profit-hero-badge {
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-align: center;
+  }
+  .profit-hero-badge.good { background: rgba(16,185,129,.15); border: 1px solid rgba(16,185,129,.3); color: var(--emerald-l); }
+  .profit-hero-badge.bad  { background: rgba(239,68,68,.15); border: 1px solid rgba(239,68,68,.3); color: #f87171; }
+
+  /* ── CHART ── */
+  .chart-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 28px;
+  }
+  .chart-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .chart-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .chart-tabs {
+    display: flex;
+    gap: 6px;
+  }
+  .chart-tab {
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all .2s;
+    font-family: inherit;
+  }
+  .chart-tab.active {
+    background: var(--surface2);
+    border-color: var(--emerald);
+    color: var(--emerald-l);
+  }
+  .chart-inner { position: relative; height: 240px; }
+
+  /* ── LOCK SECTION ── */
+  #premium-section { position: relative; margin-top: 32px; }
+  #premium-blur {
+    filter: blur(6px);
+    pointer-events: none;
+    user-select: none;
+    opacity: .55;
+  }
+  #lock-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    background: linear-gradient(180deg, rgba(15,23,42,0) 0%, rgba(15,23,42,.7) 35%, rgba(15,23,42,.97) 100%);
+    border-radius: var(--radius);
+  }
+  .lock-box {
+    background: rgba(30,41,59,.97);
+    border: 1px solid rgba(16,185,129,.3);
+    border-radius: var(--radius);
+    padding: 36px 32px;
+    text-align: center;
+    max-width: 440px;
+    width: 90%;
+    box-shadow: 0 24px 64px rgba(0,0,0,.6);
+  }
+  .lock-icon {
+    font-size: 2.4rem;
+    margin-bottom: 14px;
+    display: block;
+  }
+  .lock-box h3 {
+    font-size: 1.15rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin-bottom: 10px;
+    line-height: 1.3;
+  }
+  .lock-box p {
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin-bottom: 22px;
+    line-height: 1.6;
+  }
+  .lock-perks {
+    list-style: none;
+    text-align: left;
+    margin-bottom: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .lock-perks li {
+    font-size: 0.82rem;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .lock-perks li span.dot {
+    width: 18px; height: 18px;
+    background: rgba(16,185,129,.15);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.6rem;
+    color: var(--emerald-l);
+    flex-shrink: 0;
+  }
+  .btn-unlock {
+    width: 100%;
+    padding: 15px;
+    background: linear-gradient(135deg, var(--emerald), #0ea875);
+    color: #fff;
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    border: none;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    box-shadow: 0 4px 20px rgba(16,185,129,.4);
+    transition: filter .15s, transform .15s;
+  }
+  .btn-unlock:hover { filter: brightness(1.1); }
+  .btn-unlock:active { transform: scale(.98); }
+  .unlock-note {
+    font-size: 0.7rem;
+    color: var(--faint);
+    margin-top: 10px;
+  }
+
+  /* ── PREMIUM CONTENT ── */
+  #premium-content { display: none; margin-top: 32px; }
+
+  .section-divider {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 36px 0 24px;
+  }
+  .section-divider hr {
+    flex: 1;
+    border: none;
+    border-top: 1px solid var(--border);
+  }
+  .section-divider span {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--faint);
+    white-space: nowrap;
+  }
+
+  .leaks-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  .leak-card {
+    background: rgba(239,68,68,.07);
+    border: 1px solid rgba(239,68,68,.22);
+    border-radius: var(--radius);
+    padding: 18px 16px;
+  }
+  .leak-card .leak-label {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #f87171;
+    margin-bottom: 8px;
+  }
+  .leak-card .leak-val {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: #fca5a5;
+    letter-spacing: -0.02em;
+  }
+  .leak-card .leak-sub {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  .metric-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 16px;
+  }
+  .metric-label {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .metric-val {
+    font-size: 1.4rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--indigo-l);
+  }
+  .metric-val.good { color: var(--emerald-l); }
+  .metric-val.bad  { color: #f87171; }
+  .metric-val.warn { color: #fcd34d; }
+
+  /* ── AI AUDIT BOX ── */
+  .audit-box {
+    border-radius: var(--radius);
+    padding: 26px 24px;
+    margin-top: 8px;
+    position: relative;
+    overflow: hidden;
+  }
+  .audit-box.ok  {
+    background: linear-gradient(135deg, #0d2e22, #0a1c36);
+    border: 1.5px solid rgba(16,185,129,.35);
+  }
+  .audit-box.warn {
+    background: linear-gradient(135deg, #2a1e08, #0a1c36);
+    border: 1.5px solid rgba(245,158,11,.35);
+  }
+  .audit-box.bad {
+    background: linear-gradient(135deg, #2a0d0d, #0a1c36);
+    border: 1.5px solid rgba(239,68,68,.35);
+  }
+  .audit-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .audit-icon {
+    width: 42px; height: 42px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.2rem;
+    flex-shrink: 0;
+  }
+  .audit-box.ok .audit-icon  { background: rgba(16,185,129,.15); }
+  .audit-box.warn .audit-icon{ background: rgba(245,158,11,.15); }
+  .audit-box.bad .audit-icon { background: rgba(239,68,68,.15); }
+  .audit-title {
+    font-size: 0.85rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+  .audit-box.ok .audit-title  { color: var(--emerald-l); }
+  .audit-box.warn .audit-title{ color: #fcd34d; }
+  .audit-box.bad .audit-title { color: #f87171; }
+  .audit-sub {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .audit-items {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .audit-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 0.85rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .audit-item .ai  { flex-shrink: 0; font-size: 0.7rem; font-weight: 700; padding: 2px 7px; border-radius: 4px; margin-top: 2px; }
+  .audit-box.ok  .audit-item .ai { background: rgba(16,185,129,.2); color: var(--emerald-l); }
+  .audit-box.warn .audit-item .ai{ background: rgba(245,158,11,.2); color: #fcd34d; }
+  .audit-box.bad  .audit-item .ai{ background: rgba(239,68,68,.2);  color: #f87171; }
+
+  .verdict-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+  .verdict-pill {
+    font-size: 0.75rem;
+    font-weight: 800;
+    padding: 6px 16px;
+    border-radius: 20px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .verdict-pill.scale { background: var(--emerald); color: #fff; }
+  .verdict-pill.caution { background: var(--yellow); color: #0f172a; }
+  .verdict-pill.stop { background: var(--red); color: #fff; }
+  .verdict-text {
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    text-align: center;
+    padding: 24px;
+    border-top: 1px solid var(--border);
+    color: var(--faint);
+    font-size: 0.75rem;
+  }
+  footer strong { color: var(--emerald); }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .anim { animation: fadeUp .4s ease both; }
+  .anim-d1 { animation-delay: .05s; }
+  .anim-d2 { animation-delay: .10s; }
+  .anim-d3 { animation-delay: .15s; }
+  .anim-d4 { animation-delay: .20s; }
+  .anim-d5 { animation-delay: .25s; }
+  .anim-d6 { animation-delay: .30s; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 600px) {
+    header { padding: 14px 16px; }
+    .badge { display: none; }
+    .hero { padding: 32px 12px 24px; }
+    .card { padding: 20px 16px; }
+    .summary-grid { grid-template-columns: repeat(2, 1fr); }
+    .profit-hero { flex-direction: column; text-align: center; }
+    .lock-box { padding: 28px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">⚡</div>
+    Scale<span>Kit</span>
+  </div>
+  <span class="badge">COD Analyzer Pro</span>
+</header>
+
+<div class="container">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-eyebrow">⚡ Free Profit Calculator</div>
+    <h1>COD Profit &<br><span>Advanced Scale Analyzer</span></h1>
+    <p>Diagnose your Cash-on-Delivery funnel in seconds. Find hidden profit leaks, calculate real margins, and get an AI-powered scaling verdict.</p>
+  </div>
+
+  <!-- INPUT CARD -->
+  <div class="card" id="input-card">
+    <div class="card-title">Campaign Inputs</div>
+    <div class="input-grid">
+
+      <div class="field">
+        <label>Selling Price <span>(per order)</span></label>
+        <div class="input-wrap">
+          <span class="input-prefix">$</span>
+          <input type="number" id="sellingPrice" placeholder="e.g. 39.99" min="0" step="0.01" value="" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Product Cost / COGS <span>(per unit)</span></label>
+        <div class="input-wrap">
+          <span class="input-prefix">$</span>
+          <input type="number" id="cogs" placeholder="e.g. 8.00" min="0" step="0.01" value="" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Total Ads Spend</label>
+        <div class="input-wrap">
+          <span class="input-prefix">$</span>
+          <input type="number" id="adSpend" placeholder="e.g. 200.00" min="0" step="0.01" value="" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Total Orders Generated</label>
+        <div class="input-wrap">
+          <input type="number" id="totalOrders" placeholder="e.g. 80" min="0" class="no-prefix" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Confirmation Rate <span>(% of orders confirmed)</span></label>
+        <div class="range-wrap">
+          <span class="range-val" id="confirmVal">70%</span>
+          <input type="range" id="confirmRate" min="0" max="100" value="70"
+            oninput="document.getElementById('confirmVal').textContent=this.value+'%'" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Delivery Rate <span>(% of confirmed delivered)</span></label>
+        <div class="range-wrap">
+          <span class="range-val" id="deliveryVal">85%</span>
+          <input type="range" id="deliveryRate" min="0" max="100" value="85"
+            oninput="document.getElementById('deliveryVal').textContent=this.value+'%'" />
+        </div>
+      </div>
+
+    </div>
+
+    <button class="btn-calc" onclick="calculate()">⚡ Calculate Profit & Analyze</button>
+  </div>
+
+  <!-- RESULTS (Phase 1) -->
+  <div id="results">
+
+    <!-- NET PROFIT HERO -->
+    <div class="profit-hero anim">
+      <div>
+        <div class="profit-hero-label">🎯 Net Profit</div>
+        <div class="profit-hero-val" id="netProfitVal">$0.00</div>
+        <div class="profit-hero-sub" id="netProfitSub">After ads spend &amp; COGS</div>
+      </div>
+      <div class="profit-hero-badge good" id="profitBadge">Calculating…</div>
+    </div>
+
+    <!-- STATS GRID -->
+    <div class="summary-grid">
+      <div class="stat-card blue anim anim-d1">
+        <div class="stat-label">Total Orders</div>
+        <div class="stat-val" id="r-totalOrders">0</div>
+      </div>
+      <div class="stat-card purple anim anim-d2">
+        <div class="stat-label">Confirmed Orders</div>
+        <div class="stat-val" id="r-confirmed">0</div>
+      </div>
+      <div class="stat-card green anim anim-d3">
+        <div class="stat-label">Delivered Orders</div>
+        <div class="stat-val" id="r-delivered">0</div>
+      </div>
+      <div class="stat-card muted anim anim-d4">
+        <div class="stat-label">Gross Revenue</div>
+        <div class="stat-val" id="r-revenue">$0</div>
+      </div>
+      <div class="stat-card red anim anim-d5">
+        <div class="stat-label">Total COGS</div>
+        <div class="stat-val" id="r-cogs">$0</div>
+      </div>
+      <div class="stat-card yellow anim anim-d6">
+        <div class="stat-label">Total Ad Spend</div>
+        <div class="stat-val" id="r-adSpend">$0</div>
+      </div>
+    </div>
+
+    <!-- CHART -->
+    <div class="chart-wrap anim">
+      <div class="chart-header">
+        <div class="chart-title">Campaign Breakdown</div>
+        <div class="chart-tabs">
+          <button class="chart-tab active" onclick="switchChart('financial',this)">Revenue vs Costs</button>
+          <button class="chart-tab" onclick="switchChart('funnel',this)">Order Funnel</button>
+        </div>
+      </div>
+      <div class="chart-inner">
+        <canvas id="mainChart"></canvas>
+      </div>
+    </div>
+
+    <!-- PREMIUM SECTION -->
+    <div id="premium-section">
+
+      <!-- BLURRED PREVIEW -->
+      <div id="premium-blur">
+        <div class="section-divider">
+          <hr /><span>Advanced Insights & Scaling Report</span><hr />
+        </div>
+        <div class="leaks-grid">
+          <div class="leak-card"><div class="leak-label">Non-Confirmed Orders</div><div class="leak-val">██</div><div class="leak-sub">Lost before confirmation</div></div>
+          <div class="leak-card"><div class="leak-label">Undelivered Orders</div><div class="leak-val">██</div><div class="leak-sub">Confirmed but not delivered</div></div>
+          <div class="leak-card"><div class="leak-label">Lost Revenue (No Confirm)</div><div class="leak-val">$████</div><div class="leak-sub">Potential revenue lost</div></div>
+          <div class="leak-card"><div class="leak-label">Lost Revenue (No Delivery)</div><div class="leak-val">$████</div><div class="leak-sub">Confirmed revenue lost</div></div>
+        </div>
+        <div class="metrics-grid">
+          <div class="metric-card"><div class="metric-label">Cost Per Delivered Order</div><div class="metric-val">$██.██</div></div>
+          <div class="metric-card"><div class="metric-label">Profit Per Delivered Order</div><div class="metric-val">$██.██</div></div>
+          <div class="metric-card"><div class="metric-label">Net Profit Margin %</div><div class="metric-val">██%</div></div>
+          <div class="metric-card"><div class="metric-label">Break-Even CPA</div><div class="metric-val">$██.██</div></div>
+          <div class="metric-card"><div class="metric-label">Recommended Scaling CPA</div><div class="metric-val">$██.██</div></div>
+        </div>
+      </div>
+
+      <!-- LOCK OVERLAY -->
+      <div id="lock-overlay">
+        <div class="lock-box">
+          <span class="lock-icon">🔒</span>
+          <h3>Unlock Hidden Leaks Analysis, Scaling Verdict & AI Audit</h3>
+          <p>See exactly where your money is disappearing — and get a personalized AI verdict on whether your numbers are safe to scale.</p>
+          <ul class="lock-perks">
+            <li><span class="dot">✓</span> Exact dollar amount lost per funnel stage</li>
+            <li><span class="dot">✓</span> Real Cost Per Delivered Order (true CPA)</li>
+            <li><span class="dot">✓</span> Break-Even & Recommended Scaling CPA</li>
+            <li><span class="dot">✓</span> ScaleKit AI Audit with dynamic diagnostics</li>
+          </ul>
+          <button class="btn-unlock" onclick="callLocker()">🚀 Unlock Full Report (Free)</button>
+          <div class="unlock-note">No credit card required · Instant access</div>
+        </div>
+      </div>
+
+    </div><!-- /premium-section -->
+
+  </div><!-- /results -->
+
+  <!-- PREMIUM CONTENT (revealed after unlock) -->
+  <div id="premium-content">
+
+    <div class="section-divider">
+      <hr /><span>🔓 Advanced Insights & Scaling Report</span><hr />
+    </div>
+
+    <!-- LEAKS -->
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-title">Hidden Leaks Analysis</div>
+      <div class="leaks-grid">
+        <div class="leak-card">
+          <div class="leak-label">Non-Confirmed Orders</div>
+          <div class="leak-val" id="p-nonConfirmed">0</div>
+          <div class="leak-sub">Orders that never converted</div>
+        </div>
+        <div class="leak-card">
+          <div class="leak-label">Undelivered Orders</div>
+          <div class="leak-val" id="p-nonDelivered">0</div>
+          <div class="leak-sub">Confirmed but returned/failed</div>
+        </div>
+        <div class="leak-card">
+          <div class="leak-label">Lost Revenue (Confirmation)</div>
+          <div class="leak-val" id="p-lostConfirm">$0</div>
+          <div class="leak-sub">Revenue never entered pipeline</div>
+        </div>
+        <div class="leak-card">
+          <div class="leak-label">Lost Revenue (Delivery)</div>
+          <div class="leak-val" id="p-lostDelivery">$0</div>
+          <div class="leak-sub">Revenue collected but not fulfilled</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADVANCED METRICS -->
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-title">Advanced Scaling Metrics</div>
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-label">Cost Per Delivered Order</div>
+          <div class="metric-val" id="p-cpdo">$0.00</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Profit Per Delivered Order</div>
+          <div class="metric-val" id="p-ppdo">$0.00</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Net Profit Margin</div>
+          <div class="metric-val" id="p-margin">0%</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Max Break-Even CPA</div>
+          <div class="metric-val good" id="p-breakEven">$0.00</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Recommended Scaling CPA</div>
+          <div class="metric-val good" id="p-scalingCPA">$0.00</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI AUDIT -->
+    <div class="card">
+      <div class="card-title">🤖 ScaleKit AI Audit</div>
+      <div class="audit-box" id="auditBox">
+        <div class="audit-header">
+          <div class="audit-icon" id="auditIcon">🤖</div>
+          <div>
+            <div class="audit-title" id="auditTitle">Analyzing…</div>
+            <div class="audit-sub" id="auditSub">Processing your campaign metrics</div>
+          </div>
+        </div>
+        <div class="audit-items" id="auditItems"></div>
+        <div class="verdict-bar">
+          <span class="verdict-pill" id="verdictPill">—</span>
+          <span class="verdict-text" id="verdictText">Awaiting data</span>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /premium-content -->
+
+</div><!-- /container -->
+
+<footer>
+  <strong>ScaleKit</strong> · COD Profit & Scale Analyzer · Built for COD marketers who scale smart.
+</footer>
+
+<script>
+/* ═══════════════════════════════════════════════
+   GLOBALS
+═══════════════════════════════════════════════ */
+let chartInstance = null;
+let currentChartType = 'financial';
+let _calcData = {};
+
+/* ═══════════════════════════════════════════════
+   HELPERS
+═══════════════════════════════════════════════ */
+const fmt   = (n)  => '$' + n.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+const fmtN  = (n)  => n.toLocaleString('en-US');
+const pct   = (n)  => n.toFixed(1) + '%';
+
+function setEl(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = val;
+}
+
+/* ═══════════════════════════════════════════════
+   CALCULATE
+═══════════════════════════════════════════════ */
+function calculate() {
+  const sp          = parseFloat(document.getElementById('sellingPrice').value) || 0;
+  const cogs        = parseFloat(document.getElementById('cogs').value)         || 0;
+  const adSpend     = parseFloat(document.getElementById('adSpend').value)      || 0;
+  const totalOrders = parseInt(document.getElementById('totalOrders').value)    || 0;
+  const confirmPct  = parseFloat(document.getElementById('confirmRate').value)  / 100;
+  const deliveryPct = parseFloat(document.getElementById('deliveryRate').value) / 100;
+
+  if (!sp || !totalOrders) {
+    alert('Please enter at least a Selling Price and Total Orders to continue.');
+    return;
+  }
+
+  const confirmed      = Math.round(totalOrders * confirmPct);
+  const delivered      = Math.round(confirmed   * deliveryPct);
+
+  const grossRevenue   = delivered * sp;
+  const totalCOGS      = delivered * cogs;
+  const netProfit      = grossRevenue - totalCOGS - adSpend;
+  const profitMargin   = grossRevenue > 0 ? (netProfit / grossRevenue) * 100 : 0;
+
+  // Phase 2 metrics
+  const nonConfirmed   = totalOrders - confirmed;
+  const nonDelivered   = confirmed   - delivered;
+
+  const lostRevConfirm  = nonConfirmed * sp;
+  const lostRevDelivery = nonDelivered * sp;
+
+  const cpdo           = delivered > 0 ? adSpend / delivered : 0;
+  const ppdo           = sp - cogs - cpdo;
+  const breakEvenCPA   = delivered > 0 ? (sp - cogs) * delivered / delivered : 0; // = sp - cogs
+  const scalingCPA     = breakEvenCPA * 0.75;
+
+  const currentCPA     = totalOrders > 0 ? adSpend / totalOrders : 0;
+
+  _calcData = {
+    sp, cogs, adSpend, totalOrders, confirmPct, deliveryPct,
+    confirmed, delivered, grossRevenue, totalCOGS, netProfit, profitMargin,
+    nonConfirmed, nonDelivered, lostRevConfirm, lostRevDelivery,
+    cpdo, ppdo, breakEvenCPA, scalingCPA, currentCPA
+  };
+
+  /* ── Phase 1 Output ── */
+  const heroVal  = document.getElementById('netProfitVal');
+  const heroBadge= document.getElementById('profitBadge');
+
+  heroVal.textContent = fmt(netProfit);
+  heroVal.className   = 'profit-hero-val ' + (netProfit >= 0 ? 'positive' : 'negative');
+
+  if (netProfit > 0) {
+    heroBadge.textContent = '✅ Profitable';
+    heroBadge.className   = 'profit-hero-badge good';
+  } else {
+    heroBadge.textContent = '❌ At a Loss';
+    heroBadge.className   = 'profit-hero-badge bad';
+  }
+
+  setEl('r-totalOrders', fmtN(totalOrders));
+  setEl('r-confirmed',   fmtN(confirmed));
+  setEl('r-delivered',   fmtN(delivered));
+  setEl('r-revenue',     fmt(grossRevenue));
+  setEl('r-cogs',        fmt(totalCOGS));
+  setEl('r-adSpend',     fmt(adSpend));
+
+  document.getElementById('results').style.display = 'block';
+  document.getElementById('results').querySelectorAll('.anim').forEach((el,i)=>{
+    el.style.animationDelay = (i * 0.04) + 's';
+  });
+
+  renderChart(currentChartType);
+
+  document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* ═══════════════════════════════════════════════
+   CHART
+═══════════════════════════════════════════════ */
+function renderChart(type) {
+  const ctx = document.getElementById('mainChart').getContext('2d');
+  if (chartInstance) chartInstance.destroy();
+
+  const d = _calcData;
+
+  if (type === 'financial') {
+    chartInstance = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: ['Gross Revenue', 'Total COGS', 'Ad Spend', 'Net Profit'],
+        datasets: [{
+          data: [d.grossRevenue, d.totalCOGS, d.adSpend, Math.max(d.netProfit, 0)],
+          backgroundColor: ['rgba(16,185,129,.75)','rgba(239,68,68,.7)','rgba(245,158,11,.7)','rgba(37,99,235,.75)'],
+          borderColor:     ['#10b981','#ef4444','#f59e0b','#2563eb'],
+          borderWidth: 1.5,
+          borderRadius: 6,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: ctx => ' ' + fmt(ctx.raw) } }
+        },
+        scales: {
+          x: { grid: { color:'rgba(255,255,255,.04)' }, ticks: { color:'#94a3b8', font:{size:11} } },
+          y: { grid: { color:'rgba(255,255,255,.04)' }, ticks: { color:'#94a3b8', font:{size:11}, callback: v => '$'+v } }
+        },
+        animation: { duration: 600, easing: 'easeOutQuart' }
+      }
+    });
+
+  } else {
+    chartInstance = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: ['Total Orders', 'Confirmed', 'Delivered'],
+        datasets: [{
+          data: [d.totalOrders, d.confirmed, d.delivered],
+          backgroundColor: ['rgba(37,99,235,.75)','rgba(139,92,246,.75)','rgba(16,185,129,.75)'],
+          borderColor:     ['#2563eb','#8b5cf6','#10b981'],
+          borderWidth: 1.5,
+          borderRadius: 6,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        indexAxis: 'y',
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: ctx => ' ' + fmtN(ctx.raw) + ' orders' } }
+        },
+        scales: {
+          x: { grid: { color:'rgba(255,255,255,.04)' }, ticks: { color:'#94a3b8', font:{size:11} } },
+          y: { grid: { color:'rgba(255,255,255,.04)' }, ticks: { color:'#94a3b8', font:{size:11} } }
+        },
+        animation: { duration: 600, easing: 'easeOutQuart' }
+      }
+    });
+  }
+}
+
+function switchChart(type, btn) {
+  currentChartType = type;
+  document.querySelectorAll('.chart-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (chartInstance) renderChart(type);
+}
+
+/* ═══════════════════════════════════════════════
+   CONTENT LOCKER
+═══════════════════════════════════════════════ */
+function callLocker() {
+
+  /* ─────────────────────────────────────────────────────────────
+     CONTENT LOCKER INTEGRATION POINT
+     ─────────────────────────────────────────────────────────────
+     To integrate AdBlueMedia / OGAds or any other content locker:
+     1. Replace the revealPremium() call below with your locker code.
+     2. Call revealPremium() inside your locker's success/unlock callback.
+
+     Example (OGAds):
+       ogLocker({
+         offer_id: 'YOUR_OFFER_ID',
+         pub_id:   'YOUR_PUB_ID',
+         callback: function() { revealPremium(); }
+       });
+
+     Example (AdBlueMedia):
+       var s = document.createElement('script');
+       s.src = 'YOUR_ADBLUE_LOCKER_SCRIPT_URL';
+       document.body.appendChild(s);
+       window.adblueSuccess = function() { revealPremium(); };
+
+     ────────────────────────────────────────────────────────────── */
+
+  // TESTING MODE: directly reveals content — remove/comment out when using real locker
+  revealPremium();
+
+}
+
+/* ═══════════════════════════════════════════════
+   REVEAL PREMIUM
+═══════════════════════════════════════════════ */
+function revealPremium() {
+  const d = _calcData;
+
+  // Hide lock UI
+  document.getElementById('premium-section').style.display = 'none';
+
+  // Populate Phase 2 data
+  setEl('p-nonConfirmed',  fmtN(d.nonConfirmed));
+  setEl('p-nonDelivered',  fmtN(d.nonDelivered));
+  setEl('p-lostConfirm',   fmt(d.lostRevConfirm));
+  setEl('p-lostDelivery',  fmt(d.lostRevDelivery));
+  setEl('p-cpdo',          fmt(d.cpdo));
+  setEl('p-ppdo',          fmt(d.ppdo));
+  setEl('p-margin',        pct(d.profitMargin));
+  setEl('p-breakEven',     fmt(d.breakEvenCPA));
+  setEl('p-scalingCPA',    fmt(d.scalingCPA));
+
+  // Color code metrics
+  styleMetric('p-ppdo',    d.ppdo >= 0 ? 'good' : 'bad');
+  styleMetric('p-margin',  d.profitMargin >= 20 ? 'good' : d.profitMargin >= 0 ? 'warn' : 'bad');
+  styleMetric('p-cpdo',    d.cpdo <= d.scalingCPA ? 'good' : d.cpdo <= d.breakEvenCPA ? 'warn' : 'bad');
+
+  // Build AI Audit
+  buildAudit(d);
+
+  // Show section
+  const pc = document.getElementById('premium-content');
+  pc.style.display = 'block';
+  pc.querySelectorAll('.leak-card, .metric-card, .audit-box').forEach((el, i) => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(16px)';
+    el.style.transition = `opacity .35s ease ${i*0.06}s, transform .35s ease ${i*0.06}s`;
+    requestAnimationFrame(() => {
+      el.style.opacity = '1';
+      el.style.transform = 'translateY(0)';
+    });
+  });
+
+  pc.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function styleMetric(id, cls) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.className = 'metric-val ' + cls;
+}
+
+/* ═══════════════════════════════════════════════
+   AI AUDIT BUILDER
+═══════════════════════════════════════════════ */
+function buildAudit(d) {
+  const deliveryRatePct = d.deliveryPct * 100;
+  const confirmRatePct  = d.confirmPct  * 100;
+
+  let boxClass, iconEmoji, title, sub;
+  const items = [];
+  let verdictPill, verdictText;
+
+  // ── Determine overall status ──
+  const isScalable  = d.netProfit > 0 && d.currentCPA <= d.scalingCPA && deliveryRatePct >= 90 && confirmRatePct >= 65;
+  const isCaution   = !isScalable && d.netProfit > 0;
+  const isDanger    = d.netProfit <= 0;
+
+  if (isScalable) {
+    boxClass   = 'ok';
+    iconEmoji  = '✅';
+    title      = 'SCALE SIGNAL — GREEN LIGHT';
+    sub        = 'Your metrics are within healthy range. Scaling is recommended.';
+    verdictPill= 'scale';
+    verdictText= 'Your funnel is profitable and efficient. Increase ad spend incrementally.';
+  } else if (isCaution) {
+    boxClass   = 'warn';
+    iconEmoji  = '⚠️';
+    title      = 'CAUTION — OPTIMIZE BEFORE SCALING';
+    sub        = 'Campaign is profitable but has leaks that will compound at scale.';
+    verdictPill= 'caution';
+    verdictText= 'Fix your weak funnel stage first, then test a modest budget increase.';
+  } else {
+    boxClass   = 'bad';
+    iconEmoji  = '🚨';
+    title      = 'DANGER ZONE — DO NOT SCALE';
+    sub        = 'Campaign is losing money. Scaling now will amplify your losses.';
+    verdictPill= 'stop';
+    verdictText= 'Pause or reduce spend immediately. Diagnose COGS, CPA, or offer quality.';
+  }
+
+  // ── Build individual audit items ──
+
+  // Confirmation rate check
+  if (confirmRatePct < 60) {
+    items.push({tag:'LEAK', msg:`Confirmation rate is critically low at ${pct(confirmRatePct)}. You're losing ${fmt(d.lostRevConfirm)} in revenue before orders even enter your pipeline. Fix your call center scripts or targeting quality.`});
+  } else if (confirmRatePct < 75) {
+    items.push({tag:'WARN', msg:`Confirmation rate of ${pct(confirmRatePct)} is below the healthy 75%+ threshold. You're leaving ${fmt(d.lostRevConfirm)} on the table. Consider improving your landing page clarity and product-market fit.`});
+  } else {
+    items.push({tag:'OK', msg:`Confirmation rate of ${pct(confirmRatePct)} is healthy. Your offer converts well from lead to confirmed order.`});
+  }
+
+  // Delivery rate check
+  if (deliveryRatePct < 80) {
+    items.push({tag:'LEAK', msg:`Delivery rate is critically low at ${pct(deliveryRatePct)}. You're losing ${fmt(d.lostRevDelivery)} in confirmed revenue to returns or failed deliveries. Audit your logistics partner and product quality immediately.`});
+  } else if (deliveryRatePct < 90) {
+    const moneyLost = fmt(d.lostRevDelivery);
+    items.push({tag:'WARN', msg:`Delivery rate of ${pct(deliveryRatePct)} is costing you ${moneyLost} in undelivered confirmed orders. Improving delivery rate to 90%+ could recover this revenue entirely.`});
+  } else {
+    items.push({tag:'OK', msg:`Delivery rate of ${pct(deliveryRatePct)} is excellent. Your fulfillment is solid — minimal revenue leakage at this stage.`});
+  }
+
+  // CPA analysis
+  if (d.currentCPA > d.breakEvenCPA) {
+    items.push({tag:'LEAK', msg:`Your effective CPA of ${fmt(d.currentCPA)} exceeds the break-even CPA of ${fmt(d.breakEvenCPA)}. Every delivered order is generating a net loss. You must reduce ad spend efficiency or increase margins immediately.`});
+  } else if (d.currentCPA > d.scalingCPA) {
+    items.push({tag:'WARN', msg:`Your CPA of ${fmt(d.currentCPA)} is profitable but above the recommended scaling threshold of ${fmt(d.scalingCPA)}. Optimize creatives or targeting before scaling budget.`});
+  } else {
+    items.push({tag:'OK', msg:`Your effective CPA of ${fmt(d.currentCPA)} is below the ${fmt(d.scalingCPA)} scaling threshold. Ad efficiency is strong — your budget is working hard.`});
+  }
+
+  // Margin check
+  if (d.profitMargin < 15 && d.profitMargin >= 0) {
+    items.push({tag:'WARN', msg:`Net profit margin of ${pct(d.profitMargin)} is thin. At scale, small CPM or delivery fluctuations could push you into negative. Target 20%+ margin for a durable funnel.`});
+  } else if (d.profitMargin >= 20) {
+    items.push({tag:'OK', msg:`Net profit margin of ${pct(d.profitMargin)} is strong. Your funnel has healthy padding to absorb ad cost volatility at scale.`});
+  }
+
+  // ── Inject into DOM ──
+  const box       = document.getElementById('auditBox');
+  box.className   = 'audit-box ' + boxClass;
+
+  document.getElementById('auditIcon').textContent  = iconEmoji;
+  document.getElementById('auditTitle').textContent = title;
+  document.getElementById('auditSub').textContent   = sub;
+
+  const itemsEl = document.getElementById('auditItems');
+  itemsEl.innerHTML = items.map(item => `
+    <div class="audit-item">
+      <span class="ai">${item.tag}</span>
+      <span>${item.msg}</span>
+    </div>`).join('');
+
+  const pill = document.getElementById('verdictPill');
+  pill.textContent  = verdictPill.toUpperCase();
+  pill.className    = 'verdict-pill ' + verdictPill;
+  setEl('verdictText', verdictText);
+}
+</script>
+
+</body>
+</html>
