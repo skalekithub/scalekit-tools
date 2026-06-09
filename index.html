@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>ScaleKit · COD Profit & Advanced Scale Analyzer</title>
+    <!-- Google Fonts + Chart.js CDN -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #0f172a; /* slate-900 */
+            font-family: 'Inter', 'Montserrat', sans-serif;
+            color: #e2e8f0;
+            padding: 2rem 1.5rem;
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 1440px;
+            margin: 0 auto;
+        }
+
+        /* premium card + glassmorphism */
+        .card {
+            background: #1e293b; /* slate-800 */
+            border-radius: 28px;
+            padding: 1.5rem;
+            box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.4);
+            transition: all 0.2s ease;
+            border: 1px solid rgba(37, 99, 235, 0.2);
+        }
+
+        .card-header {
+            font-weight: 700;
+            font-size: 1.25rem;
+            letter-spacing: -0.3px;
+            margin-bottom: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #f1f5f9;
+            border-left: 4px solid #10b981;
+            padding-left: 1rem;
+        }
+
+        .gradient-accent {
+            background: linear-gradient(135deg, #10b981 0%, #2563eb 100%);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+
+        input {
+            width: 100%;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 20px;
+            padding: 0.8rem 1rem;
+            font-size: 0.95rem;
+            color: #f8fafc;
+            font-family: 'Inter', monospace;
+            transition: 0.2s;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: #10b981;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+        }
+
+        label {
+            font-size: 0.8rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #94a3b8;
+            margin-bottom: 0.4rem;
+            display: block;
+        }
+
+        .btn-primary {
+            background: #10b981;
+            border: none;
+            padding: 0.9rem 1.6rem;
+            border-radius: 40px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: white;
+            cursor: pointer;
+            transition: 0.2s;
+            width: 100%;
+            font-family: 'Inter', sans-serif;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+        }
+
+        .btn-primary:hover {
+            background: #0fba7a;
+            transform: scale(0.98);
+            box-shadow: 0 6px 16px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-emerald {
+            background: #10b981;
+            border-radius: 60px;
+            font-weight: 700;
+            padding: 0.8rem 1.8rem;
+            border: none;
+            color: white;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 0.9rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 1.2rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-card {
+            background: #0f172a;
+            border-radius: 24px;
+            padding: 1.1rem 0.9rem;
+            text-align: center;
+            border: 1px solid #2d3a5e;
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: 800;
+            letter-spacing: -1px;
+            margin-top: 0.3rem;
+            color: #facc15;
+        }
+
+        .net-profit-card {
+            background: linear-gradient(135deg, #10b98120, #2563eb20);
+            border: 1px solid #10b98140;
+            box-shadow: 0 8px 20px rgba(16, 185, 129, 0.15);
+        }
+
+        /* Premium locked & unlock overlay */
+        .premium-locked .premium-blur-content {
+            filter: blur(8px);
+            user-select: none;
+            pointer-events: none;
+            transition: filter 0.3s ease;
+        }
+
+        .premium-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(10px);
+            border-radius: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            z-index: 20;
+            text-align: center;
+            gap: 1rem;
+            transition: all 0.2s;
+        }
+
+        .premium-unlocked .premium-blur-content {
+            filter: blur(0px);
+            pointer-events: auto;
+        }
+
+        .premium-unlocked .premium-overlay {
+            display: none;
+        }
+
+        .premium-wrapper {
+            position: relative;
+            margin-top: 2rem;
+        }
+
+        .leak-badge {
+            background: #0f172a;
+            border-radius: 20px;
+            padding: 0.5rem 0.9rem;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        hr {
+            border-color: #334155;
+            margin: 1.2rem 0;
+        }
+
+        .ai-audit-box {
+            background: #0f172a;
+            border-left: 6px solid #2563eb;
+            border-radius: 20px;
+            padding: 1.2rem;
+            margin-top: 1rem;
+            font-size: 0.9rem;
+        }
+
+        .warning-text {
+            color: #ef4444;
+        }
+
+        .success-text {
+            color: #10b981;
+        }
+
+        @media (max-width: 760px) {
+            body {
+                padding: 1rem;
+            }
+            .stat-value {
+                font-size: 1.4rem;
+            }
+            .card-header {
+                font-size: 1.1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <!-- Brand header -->
+    <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; margin-bottom: 2rem;">
+        <div>
+            <h1 style="font-size: 2rem; font-weight: 800; letter-spacing: -1px;">⚡ ScaleKit</h1>
+            <p style="color: #94a3b8; margin-top: 4px;">COD Profit & Advanced Scale Analyzer</p>
+        </div>
+        <div class="leak-badge">📊 e‑commerce · growth OS</div>
+    </div>
+
+    <!-- Inputs card -->
+    <div class="card" style="margin-bottom: 2rem;">
+        <div class="card-header">📋 Campaign Metrics</div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1.2rem;">
+            <div><label>💰 Selling Price ($)</label><input type="number" id="sellingPrice" value="45.00" step="0.5"></div>
+            <div><label>📦 Product Cost / COGS ($)</label><input type="number" id="productCost" value="18.50" step="0.5"></div>
+            <div><label>📢 Total Ads Spend ($)</label><input type="number" id="adSpend" value="320" step="10"></div>
+            <div><label>📈 Total Orders Generated</label><input type="number" id="totalOrders" value="210" step="1"></div>
+            <div><label>✅ Confirmation Rate (%)</label><input type="number" id="confirmationRate" value="82.5" step="0.5"></div>
+            <div><label>🚚 Delivery Rate (%)</label><input type="number" id="deliveryRate" value="88.3" step="0.5"></div>
+        </div>
+        <div style="margin-top: 1.8rem;">
+            <button class="btn-primary" id="calculateBtn">📊 Calculate Profit & Metrics</button>
+        </div>
+    </div>
+
+    <!-- Basic results dashboard (Phase 1) -->
+    <div class="card" id="basicDashboard">
+        <div class="card-header">📌 Live Performance Dashboard</div>
+        <div class="stats-grid">
+            <div class="stat-card">📦 Total Orders<br><span class="stat-value" id="totalOrdersVal">—</span></div>
+            <div class="stat-card">✅ Confirmed<br><span class="stat-value" id="confirmedOrdersVal">—</span></div>
+            <div class="stat-card">🚚 Delivered<br><span class="stat-value" id="deliveredOrdersVal">—</span></div>
+            <div class="stat-card">💰 Gross Revenue<br><span class="stat-value" id="grossRevenueVal">—</span></div>
+            <div class="stat-card">📉 Total COGS<br><span class="stat-value" id="totalCogsVal">—</span></div>
+            <div class="stat-card">🎯 Ad Spend<br><span class="stat-value" id="adSpendVal">—</span></div>
+        </div>
+        <div class="stat-card net-profit-card" style="margin-top: 0.5rem;">
+            🔥 NET PROFIT <span style="font-size: 2rem; font-weight: 800; display: inline-block; margin-left: 12px;" id="netProfitVal">$0</span>
+        </div>
+    </div>
+
+    <!-- Chart Section: Revenue vs Expenses (gorgeous animated Chart.js) -->
+    <div class="card" style="margin-top: 1.8rem;">
+        <div class="card-header">📈 Revenue vs Expenses Breakdown</div>
+        <canvas id="profitChart" width="400" height="200" style="max-height: 280px; width:100%"></canvas>
+    </div>
+
+    <!-- 🔒 PREMIUM VIEW (Locked by default) -->
+    <div class="premium-wrapper" id="premiumWrapper">
+        <div class="premium-blur-content" id="premiumBlurContent">
+            <div class="card" style="background: #1e293b;">
+                <div class="card-header">✨ Advanced Insights & Scaling Report</div>
+                <!-- Hidden Leaks Analysis -->
+                <div style="display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between;">
+                    <div style="flex:1; min-width: 180px;"><strong>🔍 Hidden Leaks</strong><br>
+                        <span id="nonConfirmedCount">—</span> non-confirmed orders<br>
+                        <span class="warning-text" id="lostNonConfirmedRevenue">$0</span> lost revenue<br>
+                        <span id="undeliveredCount">—</span> undelivered orders<br>
+                        <span class="warning-text" id="lostUndeliveredRevenue">$0</span> lost revenue
+                    </div>
+                    <div style="flex:2; min-width: 240px;"><strong>📐 Advanced Scaling Metrics</strong><br>
+                        Real CPA (per delivered): <strong id="realCPA">$—</strong><br>
+                        Profit per Delivered: <strong id="profitPerDelivered">$—</strong><br>
+                        Net Profit Margin: <strong id="netMargin">—%</strong><br>
+                        Max Break‑Even CPA: <strong id="breakEvenCPA">$—</strong><br>
+                        Recommended Scaling CPA: <strong id="recommendedCPA">$—</strong>
+                    </div>
+                </div>
+                <!-- AI Audit Box -->
+                <div class="ai-audit-box" id="aiAuditBox">
+                    🤖 <strong>ScaleKit AI Audit</strong><br>
+                    <span id="aiAuditMsg">Loading insights after calculation...</span>
+                </div>
+            </div>
+        </div>
+        <!-- Blur overlay + unlock button -->
+        <div class="premium-overlay" id="premiumOverlay">
+            <div style="background: #0f172aCC; backdrop-filter: blur(12px); padding: 1.5rem 2rem; border-radius: 42px; text-align: center; max-width: 340px;">
+                <div style="font-size: 3rem;">🔒</div>
+                <h3 style="margin: 0.5rem 0; font-weight: 700;">Unlock Hidden Leaks Analysis, Scaling Verdict & AI Audit</h3>
+                <p style="font-size: 0.85rem; color: #cbd5e1;">Get full diagnosis · Lost revenue breakdown · AI growth blueprint</p>
+                <button class="btn-emerald" id="unlockPremiumBtn" style="margin-top: 1rem;">🚀 Unlock Full Report (Free)</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- DOM elements
+    // inputs
+    const sellingPriceInput = document.getElementById('sellingPrice');
+    const productCostInput = document.getElementById('productCost');
+    const adSpendInput = document.getElementById('adSpend');
+    const totalOrdersInput = document.getElementById('totalOrders');
+    const confirmationRateInput = document.getElementById('confirmationRate');
+    const deliveryRateInput = document.getElementById('deliveryRate');
+    const calculateBtn = document.getElementById('calculateBtn');
+
+    // basic dashboard spans
+    const totalOrdersSpan = document.getElementById('totalOrdersVal');
+    const confirmedOrdersSpan = document.getElementById('confirmedOrdersVal');
+    const deliveredOrdersSpan = document.getElementById('deliveredOrdersVal');
+    const grossRevenueSpan = document.getElementById('grossRevenueVal');
+    const totalCogsSpan = document.getElementById('totalCogsVal');
+    const adSpendSpan = document.getElementById('adSpendVal');
+    const netProfitSpan = document.getElementById('netProfitVal');
+
+    // premium fields
+    const nonConfirmedCountSpan = document.getElementById('nonConfirmedCount');
+    const lostNonConfirmedRevenueSpan = document.getElementById('lostNonConfirmedRevenue');
+    const undeliveredCountSpan = document.getElementById('undeliveredCount');
+    const lostUndeliveredRevenueSpan = document.getElementById('lostUndeliveredRevenue');
+    const realCPASpan = document.getElementById('realCPA');
+    const profitPerDeliveredSpan = document.getElementById('profitPerDelivered');
+    const netMarginSpan = document.getElementById('netMargin');
+    const breakEvenCPASpan = document.getElementById('breakEvenCPA');
+    const recommendedCPASpan = document.getElementById('recommendedCPA');
+    const aiAuditMsgSpan = document.getElementById('aiAuditMsg');
+
+    let profitChart = null;
+
+    // unlock state management
+    let isUnlocked = false;
+    const premiumWrapper = document.getElementById('premiumWrapper');
+    const unlockBtn = document.getElementById('unlockPremiumBtn');
+
+    // GLOBAL data store (latest computed)
+    let latestMetrics = {
+        totalOrders: 0,
+        confirmedOrders: 0,
+        deliveredOrders: 0,
+        grossRevenue: 0,
+        totalCOGS: 0,
+        adSpend: 0,
+        netProfit: 0,
+        sellingPrice: 0,
+        productCost: 0,
+        nonConfirmed: 0,
+        undelivered: 0,
+        lostRevenueNonConfirmed: 0,
+        lostRevenueUndelivered: 0,
+        realCPA: 0,
+        profitPerDelivered: 0,
+        netMarginPercent: 0,
+        breakEvenCPA: 0,
+        recommendedScalingCPA: 0,
+        deliveryRatePct: 0,
+        confirmationRatePct: 0
+    };
+
+    // Helper: format $
+    function formatUSD(value) {
+        return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 }).format(value);
+    }
+
+    function formatNumber(value) {
+        return value.toFixed(0);
+    }
+
+    function computeAll() {
+        // get raw values
+        let sellingPrice = parseFloat(sellingPriceInput.value);
+        let productCost = parseFloat(productCostInput.value);
+        let adSpend = parseFloat(adSpendInput.value);
+        let totalOrders = parseInt(totalOrdersInput.value);
+        let confirmationRate = parseFloat(confirmationRateInput.value);
+        let deliveryRate = parseFloat(deliveryRateInput.value);
+
+        if (isNaN(sellingPrice) || sellingPrice < 0) sellingPrice = 0;
+        if (isNaN(productCost) || productCost < 0) productCost = 0;
+        if (isNaN(adSpend) || adSpend < 0) adSpend = 0;
+        if (isNaN(totalOrders) || totalOrders < 0) totalOrders = 0;
+        if (isNaN(confirmationRate)) confirmationRate = 0;
+        if (isNaN(deliveryRate)) deliveryRate = 0;
+
+        confirmationRate = Math.min(100, Math.max(0, confirmationRate));
+        deliveryRate = Math.min(100, Math.max(0, deliveryRate));
+
+        let confirmedOrders = totalOrders * (confirmationRate / 100);
+        confirmedOrders = Math.floor(confirmedOrders);
+        let deliveredOrders = confirmedOrders * (deliveryRate / 100);
+        deliveredOrders = Math.floor(deliveredOrders);
+
+        const grossRevenue = deliveredOrders * sellingPrice;
+        const totalCOGS = deliveredOrders * productCost;
+        const netProfit = grossRevenue - totalCOGS - adSpend;
+
+        // leaks calculations
+        const nonConfirmed = totalOrders - confirmedOrders;
+        const undelivered = confirmedOrders - deliveredOrders;
+        const lostRevenueNonConfirmed = nonConfirmed * sellingPrice;
+        const lostRevenueUndelivered = undelivered * sellingPrice;
+
+        // advanced metrics
+        const realCPA = deliveredOrders > 0 ? adSpend / deliveredOrders : 0;
+        const profitPerDelivered = deliveredOrders > 0 ? netProfit / deliveredOrders : 0;
+        const netMarginPercent = grossRevenue > 0 ? (netProfit / grossRevenue) * 100 : 0;
+        const breakEvenCPA = sellingPrice - productCost;  // max allowed acquisition cost
+        let recommendedScalingCPA = Math.max(0, breakEvenCPA * 0.75);
+        // dynamic smart recommendation
+        if (netMarginPercent > 18) recommendedScalingCPA = breakEvenCPA * 0.88;
+        else if (netMarginPercent < 5 && netMarginPercent > 0) recommendedScalingCPA = breakEvenCPA * 0.6;
+        if (breakEvenCPA <= 0) recommendedScalingCPA = 0;
+
+        // store
+        latestMetrics = {
+            totalOrders, confirmedOrders, deliveredOrders, grossRevenue, totalCOGS, adSpend, netProfit,
+            sellingPrice, productCost, nonConfirmed, undelivered, lostRevenueNonConfirmed, lostRevenueUndelivered,
+            realCPA, profitPerDelivered, netMarginPercent, breakEvenCPA, recommendedScalingCPA,
+            deliveryRatePct: deliveryRate, confirmationRatePct: confirmationRate
+        };
+        return latestMetrics;
+    }
+
+    function updateBasicUI(metrics) {
+        totalOrdersSpan.innerText = metrics.totalOrders;
+        confirmedOrdersSpan.innerText = metrics.confirmedOrders;
+        deliveredOrdersSpan.innerText = metrics.deliveredOrders;
+        grossRevenueSpan.innerText = formatUSD(metrics.grossRevenue);
+        totalCogsSpan.innerText = formatUSD(metrics.totalCOGS);
+        adSpendSpan.innerText = formatUSD(metrics.adSpend);
+        const profitColor = metrics.netProfit >= 0 ? '#10b981' : '#ef4444';
+        netProfitSpan.innerHTML = formatUSD(metrics.netProfit);
+        netProfitSpan.style.color = profitColor;
+    }
+
+    function updatePremiumFields(metrics) {
+        // hidden leaks
+        nonConfirmedCountSpan.innerText = metrics.nonConfirmed;
+        lostNonConfirmedRevenueSpan.innerText = formatUSD(metrics.lostRevenueNonConfirmed);
+        undeliveredCountSpan.innerText = metrics.undelivered;
+        lostUndeliveredRevenueSpan.innerText = formatUSD(metrics.lostRevenueUndelivered);
+        // scaling metrics
+        realCPASpan.innerText = formatUSD(metrics.realCPA);
+        profitPerDeliveredSpan.innerText = formatUSD(metrics.profitPerDelivered);
+        netMarginSpan.innerText = metrics.netMarginPercent.toFixed(2) + '%';
+        breakEvenCPASpan.innerText = formatUSD(metrics.breakEvenCPA);
+        recommendedCPASpan.innerText = formatUSD(metrics.recommendedScalingCPA);
+        
+        // AI AUDIT dynamic text
+        let auditMessage = '';
+        const deliveryRate = metrics.deliveryRatePct;
+        const netMargin = metrics.netMarginPercent;
+        const realCPA = metrics.realCPA;
+        const breakEven = metrics.breakEvenCPA;
+        const undeliveredLost = metrics.lostRevenueUndelivered;
+        const nonConfirmedLost = metrics.lostRevenueNonConfirmed;
+        
+        if (deliveryRate < 90) {
+            auditMessage += `⚠️ Critical: Delivery rate at ${deliveryRate.toFixed(1)}% causes $${undeliveredLost.toFixed(2)} lost from undelivered orders. Fix fulfillment. `;
+        }
+        if (metrics.nonConfirmed > 0) {
+            auditMessage += `❗ ${metrics.nonConfirmed} unconfirmed orders wasted $${nonConfirmedLost.toFixed(2)} potential revenue. Improve confirmation flow. `;
+        }
+        if (netMargin < 10 && netMargin > 0) {
+            auditMessage += `🧾 Thin margin (${netMargin.toFixed(1)}%). Optimize COGS or increase AOV. `;
+        } else if (netMargin <= 0) {
+            auditMessage += `💀 Negative margin! You're losing money per order. Reduce CPA or raise price. `;
+        }
+        if (realCPA > breakEven && breakEven > 0) {
+            auditMessage += `⛔ Your CPA (${formatUSD(realCPA)}) exceeds Break-Even CPA (${formatUSD(breakEven)}). Scaling will magnify losses. `;
+        } else if (realCPA <= breakEven * 0.7 && realCPA > 0 && breakEven > 0) {
+            auditMessage += `✅ GREEN LIGHT: Excellent CPA efficiency. Aggressive scaling recommended. Increase budget safely. `;
+        } else if (realCPA > 0 && breakEven > 0 && realCPA <= breakEven) {
+            auditMessage += `🟢 Healthy zone: CPA within safe limits. Scale gradually while monitoring delivery. `;
+        }
+        if (metrics.recommendedScalingCPA > 0 && breakEven > 0) {
+            auditMessage += `🎯 ScaleKit suggests Max Target CPA: ${formatUSD(metrics.recommendedScalingCPA)} to maintain profit buffer.`;
+        }
+        if (auditMessage === '') auditMessage = '📈 All core metrics stable. Keep optimizing delivery and upsells to dominate.';
+        aiAuditMsgSpan.innerHTML = auditMessage;
+    }
+
+    function updateChart(metrics) {
+        const ctx = document.getElementById('profitChart').getContext('2d');
+        const revenue = metrics.grossRevenue;
+        const totalExpenses = metrics.totalCOGS + metrics.adSpend;
+        if (profitChart) {
+            profitChart.data.datasets[0].data = [revenue, totalExpenses];
+            profitChart.update();
+        } else {
+            profitChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Gross Revenue', 'Total Expenses (COGS + Ads)'],
+                    datasets: [{
+                        label: 'Amount ($)',
+                        data: [revenue, totalExpenses],
+                        backgroundColor: ['#10b981', '#ef4444'],
+                        borderRadius: 12,
+                        barPercentage: 0.65,
+                        categoryPercentage: 0.8,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    animation: { duration: 1000, easing: 'easeOutQuart' },
+                    plugins: {
+                        legend: { labels: { color: '#cbd5e1', font: { weight: '500' } } },
+                        tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${formatUSD(ctx.raw)}` } }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: '#334155' }, ticks: { color: '#e2e8f0', callback: (val) => '$' + val } },
+                        x: { ticks: { color: '#e2e8f0', font: { weight: 500 } }, grid: { display: false } }
+                    }
+                }
+            });
+        }
+    }
+
+    // full refresh: compute -> update basic & premium behind blur -> update chart
+    function refreshAllCalculations() {
+        const metrics = computeAll();
+        updateBasicUI(metrics);
+        updatePremiumFields(metrics);
+        updateChart(metrics);
+    }
+
+    // UNLOCK LOGIC WITH CONTENT LOCKER SIMULATION + comment for integration
+    window.callLocker = function() {
+        if (isUnlocked) return;
+        
+        /* ========== 🔐 CONTENT LOCKER INTEGRATION ZONE ==========
+           For AdBlueMedia / OGAds locker:
+           Replace the line inside this block with your locker script.
+           After successful user completion, call revealPremiumContent().
+           
+           Example:
+           if (typeof yourLockerAPI !== 'undefined') {
+               yourLockerAPI.show().then(() => revealPremiumContent());
+           } else {
+               // demo fallback
+               revealPremiumContent();
+           }
+        ======================================================== */
+        
+        // SIMULATION (for testing & demo): instantly unlocks premium view
+        // In production, replace the next line with actual locker callback.
+        revealPremiumContent();   // <-- replace this with locker success callback
+        
+        // Keep commented area for direct script paste:
+        /*
+            // PASTE YOUR CONTENT LOCKER SCRIPT HERE:
+            // e.g., AdBlueMedia.locker({ onUnlock: () => revealPremiumContent() });
+        */
+    };
+
+    function revealPremiumContent() {
+        if (isUnlocked) return;
+        isUnlocked = true;
+        premiumWrapper.classList.remove('premium-locked');
+        premiumWrapper.classList.add('premium-unlocked');
+        // additional visual polish
+        const overlayDiv = document.getElementById('premiumOverlay');
+        if (overlayDiv) overlayDiv.style.display = 'none';
+    }
+
+    // initial lock setup: ensure wrapper locked by default
+    function initLockState() {
+        premiumWrapper.classList.add('premium-locked');
+        premiumWrapper.classList.remove('premium-unlocked');
+        isUnlocked = false;
+        const overlayDiv = document.getElementById('premiumOverlay');
+        if (overlayDiv) overlayDiv.style.display = 'flex';
+    }
+
+    // Event binding
+    calculateBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        // validate minimal
+        refreshAllCalculations();
+    });
+
+    unlockBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        window.callLocker();
+    });
+
+    // set default initial calculation + chart + lock
+    initLockState();
+    refreshAllCalculations();
+
+    // optional responsiveness: chart resize
+    window.addEventListener('resize', () => {
+        if (profitChart) profitChart.resize();
+    });
+</script>
+</body>
+</html>
